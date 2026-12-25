@@ -663,7 +663,8 @@ button{font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
 .buy-panel.on{display:grid;}
 .bp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;margin-bottom:10px;}
 .bp-title,.bl-title{font-size:15px;font-weight:700;color:#222;}
-.bp-chips{display:flex;gap:5px;}
+.bp-chips{display:flex;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none;}
+.bp-title{flex-shrink:0;}
 .bp-chip{padding:4px 11px;border-radius:16px;border:1.5px solid #d9d9dc;background:#fff;font-size:13px;font-weight:700;color:#666;white-space:nowrap;}
 .bp-chip.on{background:#222;border-color:#222;color:#fff;}
 .bl-title{height:32px;display:flex;align-items:center;margin-bottom:10px;}
@@ -689,7 +690,11 @@ button{font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
 .set-price small{display:block;font-size:13px;font-weight:700;color:#C94700;}
 .set-price s{color:#77777d;font-weight:400;}
 .set-price b{display:block;font-size:25px;font-weight:900;color:#FF6B1A;letter-spacing:-.5px;line-height:1.25;}
-.set-save{margin-top:6px;padding:4px;border-radius:5px;background:#222;color:#fff;font-size:13.5px;font-weight:700;text-align:center;}
+.set-save{margin-top:6px;padding:4px;border-radius:10px;color:#fff;text-shadow:0 1px 2px rgba(130,50,0,.75);font-size:14px;line-height:20px;font-weight:900;text-align:center;
+  background:#FF9614;}
+.bl-item.locked,.bl-item.locked:hover{background:#f3f3f4;border-color:#dedee1;cursor:not-allowed;}
+.bl-item.locked>*{opacity:.5;}
+.bl-item.locked .bl-price *{color:#555;}
 .bl-check{width:20px;height:20px;border-radius:50%;border:1.5px solid #c4c4c9;color:transparent;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .bl-item.selected .bl-check{background:#FF6B1A;border-color:#FF6B1A;color:#fff;}
 .bl-info{flex:1;min-width:0;}
@@ -709,13 +714,16 @@ button{font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
 .bp-th{flex:0 0 64px;height:48px;padding:0;border:2px solid transparent;border-radius:4px;overflow:hidden;background:#eee;opacity:.6;}
 .bp-th.on{border-color:#FF6B1A;opacity:1;}
 .bp-th img{width:100%;height:100%;object-fit:cover;display:block;}
-.opt-ex{border:1px solid #b9b9bf;background:#fff;color:#444;font-size:12px;font-weight:700;border-radius:12px;padding:2px 9px;margin-left:6px;}
+.opt-ex-link{display:inline-block;text-decoration:none;white-space:nowrap;}
+.opt-ex,.opt-ex-link{border:1px solid #b9b9bf;background:#fff;color:#444;font-size:12px;font-weight:700;border-radius:12px;padding:2px 9px;}
 .order-bar{position:sticky;bottom:10px;z-index:20;display:none;align-items:center;gap:14px;margin-top:20px;padding:12px 12px 12px 18px;background:#222;color:#fff;border-radius:8px;}
 .order-bar.on{display:flex;}
 .ob-names{flex:1;min-width:0;font-size:13.5px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ob-total{font-size:20px;font-weight:900;white-space:nowrap;}
 .ob-go{border:none;border-radius:6px;background:#FF6B1A;color:#fff;font-size:15px;font-weight:700;padding:11px 18px;white-space:nowrap;}
 @media(max-width:680px){
+  .bp-chips{gap:4px;}
+  .bp-chip{padding:4px 6px;font-size:12.5px;flex-shrink:0;}
   .buy-tabs{gap:5px;margin-bottom:18px;}
   .buy-tab{padding:12px 2px;}
   .buy-tab b{font-size:13.5px;letter-spacing:-.4px;}
@@ -756,6 +764,8 @@ button{font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
 .inq-step .inq-radio-btn,.inq-step .inq-prod-btn{border-color:#cfcfd4;color:#333;font-size:14.5px;padding:11px 10px;border-radius:6px;text-align:center;}
 .inq-step .inq-radio-btn.on,.inq-step .inq-prod-btn.on{border-color:#FF6B1A;color:#fff;}
 .inq-step .inq-prod-btn .ipb-price{font-size:13px;opacity:1;}
+.inq-step .ipb-note{display:block;margin-top:3px;font-size:12.5px;font-weight:400;line-height:1.45;color:#6b6b72;word-break:keep-all;}
+.inq-step .inq-prod-btn.on .ipb-note{color:#fff;}
 .inq-step .inq-discount-btn{border-color:#cfcfd4;color:#333;}
 .inq-step .inq-discount-btn.on{border-color:#FF6B1A;color:#C94700;}
 .inq-step .inq-tags{background:none;border:none;padding:0;min-height:0;}
@@ -849,11 +859,15 @@ const TABS = [
   {label:'RTPoster',  key:'RTPoster'},
 ];
 
-/* CSS 탭 전용 2차탭 — 시트의 'CSS유형' 컬럼 값과 매칭됩니다 */
+/* CSS 탭 전용 2차탭
+   시트의 'CSS유형'에 key를 적거나, '서브이미지(후원)' '서브이미지(닉네임)' '서브이미지(매니저)' 칸에
+   이미지를 넣으면 해당 탭에 나옵니다. 그 탭에서는 괄호 칸의 이미지가 대표로 보입니다 */
 const CSS_SUB_TABS = [
   {label:'전체',      key:'all'},
   {label:'후원',      key:'후원'},
   {label:'애니메이션', key:'애니메이션'},
+  {label:'닉네임',    key:'닉네임'},
+  {label:'매니저',    key:'매니저'},
 ];
 
 const PROMO = {
@@ -1003,7 +1017,25 @@ NOTICE_ITEMS.forEach(item=>{
 
 const selectedItems = new Map();
 
+/* 세트를 선택하면 따로 고를 수 없는 옵션 — 옵션 key : 해당 세트 */
+const SET_LOCKED = { 'sub_CSS 적용':['A','B'], 'sub_스케줄 편집 사이트':['B'] };
+function isLocked(key){ return (SET_LOCKED[key]||[]).some(l=>selectedItems.has('pkg_'+l)); }
+function applySetLock(){
+  Object.keys(SET_LOCKED).forEach(key=>{
+    const lock=isLocked(key);
+    if(lock) selectedItems.delete(key);
+    document.querySelectorAll('[data-sel-key="'+CSS.escape(key)+'"]').forEach(e=>{
+      if(lock) e.classList.remove('selected','on');
+      e.classList.toggle('locked',lock);
+      e.setAttribute('aria-disabled',lock);
+      const tag=e.querySelector('.bl-tag');
+      if(tag) tag.textContent = lock ? '선택 불가' : tag.dataset.text;
+    });
+  });
+}
+
 function updateSelectedField(){
+  applySetLock();
   const el = document.getElementById('inq-input-2');
   if(el){ el.value = [...selectedItems.values()].map(v=>v.name).join(', '); }
   const preview = document.getElementById('selected-preview');
@@ -1034,6 +1066,7 @@ function removeSelected(key){
   updateSelectedField();
 }
 function toggleSelect(el,key,name){
+  if(isLocked(key)) return;
   if(selectedItems.has(key)){ selectedItems.delete(key); }
   else{ selectedItems.set(key,{name}); }
   const isOn = selectedItems.has(key);
@@ -1068,9 +1101,9 @@ const BUY_LIST = {
       {key:'CSS_CSS디자인&적용', name:'CSS디자인&적용', price:'120,000', desc:'시청자 채팅과 스트리머 채팅 2종 구성 / 위플랩 기반으로 제작'},
     ]],
     ['추가 옵션',[
-      {key:'sub_닉네임추가', name:'닉네임 추가', price:'30,000', add:true, desc:'닉네임 없는 버전과 있는 버전 2종으로 제공됩니다.'},
+      {key:'sub_닉네임추가', name:'닉네임 추가', price:'30,000', add:true, desc:'닉네임 없는 버전과 있는 버전 2종으로 제공됩니다.', ex:'닉네임'},
       {key:'sub_애니', name:'애니메이션 추가', price:'40,000', add:true, ex:'애니메이션'},
-      {key:'sub_매니저', name:'매니저(관리자) 디자인 추가', price:'30,000', add:true},
+      {key:'sub_매니저', name:'매니저(관리자) 디자인 추가', price:'30,000', add:true, ex:'매니저'},
       {key:'sub_후원', name:'후원 도네 추가', price:'50,000', add:true, ex:'후원'},
     ]],
   ],
@@ -1079,7 +1112,7 @@ const BUY_LIST = {
       {key:'SCHEDULE_스케줄표', name:'스케줄표', price:'240,000', desc:'편집용 PSD 포함 / 스케줄 편집 사이트는 별도 구매 필요'},
     ]],
     ['추가 옵션',[
-      {key:'sub_스케줄 편집 사이트', name:'스케줄 편집 사이트', price:'35,000', add:true, desc:'사용중인 스케줄 파일 제공 필요<br><strong>제 작업물 스케줄만 사이트 제작 가능합니다.</strong>'},
+      {key:'sub_스케줄 편집 사이트', name:'스케줄 편집 사이트', price:'35,000', add:true, desc:'사용중인 스케줄 파일 제공 필요<br><strong>제 작업물 스케줄만 사이트 제작 가능합니다.</strong>', link:{label:'샘플 사이트 보기', url:PROMO.btnUrl}},
     ]],
   ],
   poster:[
@@ -1107,10 +1140,10 @@ Object.entries(BUY_LIST).forEach(([p,groups])=>{
             <div class="set-save">${(num(p.original)-num(p.final)).toLocaleString()}원 할인</div>
           </div>`;
       } else d.innerHTML=`<span class="bl-check">✓</span>
-        <div class="bl-info"><div class="bl-name">${it.label?`<em>${it.label}</em>`:''}${it.name}${it.ex?`<button type="button" class="opt-ex">예시 보기</button>`:''}</div>${it.desc?`<div class="bl-desc">${it.desc}</div>`:''}</div>
-        <div class="bl-price">${it.original?`<small><s>${it.original}</s> ${calcDiscountPct(it.original,it.price)}%</small>`:''}${it.tag?`<small>${it.tag}</small>`:''}<b>${it.add?'+ ':''}${it.price}</b></div>`;
+        <div class="bl-info"><div class="bl-name">${it.label?`<em>${it.label}</em>`:''}${it.name}${it.ex?` <button type="button" class="opt-ex" data-ex="${it.ex}" style="display:none;">예시 보기</button>`:''}${it.link?` <a class="opt-ex-link" href="${it.link.url}" target="_blank" rel="noopener">${it.link.label}</a>`:''}</div>${it.desc?`<div class="bl-desc">${it.desc}</div>`:''}</div>
+        <div class="bl-price">${it.original?`<small><s>${it.original}</s> ${calcDiscountPct(it.original,it.price)}%</small>`:''}<small class="bl-tag" data-text="${it.tag||''}">${it.tag||''}</small><b>${it.add?'+ ':''}${it.price}</b></div>`;
       const pick=()=>toggleSelect(d,it.key,`${it.sel||it.name} (${it.add?'+':''}${it.price})`);
-      d.onclick=e=>{ if(e.target.closest('.opt-ex')) showBuyExample(p,it.ex); else pick(); };
+      d.onclick=e=>{ if(e.target.closest('.opt-ex-link')) return; if(e.target.closest('.opt-ex')) showBuyExample(p,it.ex); else pick(); };
       d.onkeydown=e=>{ if(e.target===d&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pick(); } };
       (setRow||box).appendChild(d);
     });
@@ -1153,7 +1186,12 @@ function parseCSV(txt){
       const key=h.trim();
       const val=(cols[i]||'').trim().replace(/^"|"$/g,'');
       if(key.startsWith('서브이미지')){
-        if(val) subVals.push(val);
+        if(val){
+          subVals.push(val);
+          const m = key.match(/[(（]\s*(.+?)\s*[)）]/);
+          if(m) o['서브_'+m[1].replace(/\s*추가$/,'')] = hiResField(val);
+          else if(!o['서브_일반']) o['서브_일반'] = hiResField(val);
+        }
       } else {
         o[key]=val;
       }
@@ -1504,7 +1542,7 @@ function buildThumbSlider(data){
       w.style.display = show ? '' : 'none';
       if(!show && selectedItems.has('sub_스케줄 편집 사이트')){
         selectedItems.delete('sub_스케줄 편집 사이트');
-        document.querySelectorAll('[data-sel-key="sub_스케줄 편집 사이트"]').forEach(e=>e.classList.remove('on'));
+        document.querySelectorAll('[data-sel-key="sub_스케줄 편집 사이트"]').forEach(e=>e.classList.remove('selected','on'));
         if(typeof updateSelectedField==='function') updateSelectedField();
       }
     })();
@@ -1525,6 +1563,7 @@ function buildThumbSlider(data){
     if(typeof checkCopyReady==='function') checkCopyReady();
   }
 
+  let previewNik = false; // 미리보기 그림에 반영된 닉네임 추가 여부
   window.renderInqTags = function(){
     const tagsEl = document.getElementById('inq-tags');
     const totalEl = document.getElementById('inq-total');
@@ -1564,6 +1603,8 @@ function buildThumbSlider(data){
     updateVis();
     if(typeof checkCopyReady==='function') checkCopyReady();
     updateOrderBar();
+    // 닉네임 추가를 켜고 끄면 CSS 미리보기 그림도 바로 바꾸기
+    if(isNikSelected()!==previewNik){ previewNik=isNikSelected(); updateCssPreview(); }
   };
 
   const selSec = document.createElement('div'); selSec.className='inq-prod-section';
@@ -1805,7 +1846,7 @@ function buildThumbSlider(data){
   const cssAddonGrid = document.createElement('div');
   cssAddonGrid.className = 'inq-prod-grid';
   [
-    {key:'sub_닉네임추가', name:'닉네임 추가',                 price:'30,000'},
+    {key:'sub_닉네임추가', name:'닉네임 추가',                 price:'30,000', note:'닉네임 없는 버전과 있는 버전 2종으로 제공됩니다.'},
     {key:'sub_애니',       name:'애니메이션 추가',             price:'40,000'},
     {key:'sub_매니저',     name:'매니저(관리자) 디자인 추가',  price:'30,000'},
     {key:'sub_후원',       name:'후원 도네 추가',              price:'50,000'},
@@ -1815,7 +1856,7 @@ function buildThumbSlider(data){
     btn.className = 'inq-prod-btn';
     btn.dataset.selKey = r.key;
     if(selectedItems.has(r.key)) btn.classList.add('on');
-    btn.innerHTML = `<span>${r.name}</span><span class="ipb-price">+${r.price}</span>`;
+    btn.innerHTML = `<span>${r.name}${r.note?`<small class="ipb-note">${r.note}</small>`:''}</span><span class="ipb-price">+${r.price}</span>`;
     btn.onclick = ()=>{
       toggleSelect(btn, r.key, `${r.name} (+${r.price})`);
       if(typeof updateBadgeStates==='function') updateBadgeStates();
@@ -2125,18 +2166,15 @@ function renderPromo(show){
 }
 
 function getCssTypes(item){
-  return (item['CSS유형']||'').replace(/[\[\]]/g,'').split(',').map(s=>s.trim()).filter(Boolean);
+  const types=(item['CSS유형']||'').replace(/[\[\]]/g,'').split(',').map(s=>s.trim().replace(/\s*추가$/,'')).filter(Boolean);
+  CSS_SUB_TABS.forEach(t=>{ if(item['서브_'+t.key]&&!types.includes(t.key)) types.push(t.key); });
+  return types;
 }
-function getSubImages(item, inDonateTab = curTab==='CSS' && curSubTab==='후원'){
-  const sub=(item['서브이미지']||'').split('|').map(s=>s.trim()).filter(Boolean);
-  let imgs;
-  if(inDonateTab && sub.length){
-    imgs = [sub[0], item['이미지URL'], ...sub.slice(1)];
-  } else {
-    imgs = [item['이미지URL'], ...sub];
-  }
-  imgs = imgs.filter(Boolean);
-  return [...new Set(imgs)]; // 같은 링크가 여러 서브이미지 컬럼에 중복 입력된 경우 한 번만 표시
+function getSubImages(item, type = curTab==='CSS' ? curSubTab : ''){
+  const split=v=>(v||'').split('|').map(s=>s.trim()).filter(Boolean);
+  const first=split(item['서브_'+type] || (type==='후원' ? item['서브_일반'] : ''));
+  // 같은 링크가 여러 칸에 중복 입력된 경우 한 번만 표시
+  return [...new Set([...first, item['이미지URL'], ...split(item['서브이미지'])].filter(Boolean))];
 }
 function getMainImage(item){
   return getSubImages(item)[0];
@@ -2225,15 +2263,15 @@ function injectLB(){
   }catch(e){ _lbReady = false; return false; }
 }
 
-let lbDonate;
-function openLB(i, data, donate){
-  lbDonate = donate; lbData = data; lbIdx = i;
+let lbType;
+function openLB(i, data, type){
+  lbType = type; lbData = data; lbIdx = i;
   if(injectLB()){
     updLB();
     try{ window.parent.document.getElementById('aw-lb-ov').style.display='flex'; }catch(e){}
   } else {
     const item = data[i];
-    const imgs = getSubImages(item, donate);
+    const imgs = getSubImages(item, type);
     const hash = encodeURIComponent(JSON.stringify({imgs, cap:item['설명']||'', idx:i, total:data.length}));
     window.open('https://ikaringdesign.github.io/ikaring_sample/lb.html#'+hash, '_blank');
   }
@@ -2247,7 +2285,7 @@ function updLB(){
   try{
     const pd = window.parent.document;
     const item = lbData[lbIdx];
-    const imgs = getSubImages(item, lbDonate);
+    const imgs = getSubImages(item, lbType);
     let si = 0;
     function showSub(n){
       si=((n%imgs.length)+imgs.length)%imgs.length;
@@ -2289,7 +2327,7 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
    cats: 시트 "카테고리" 값 / chips: 포폴 필터 */
 const BUY_TABS = [
   { p:'overlay',  label:'방송화면',      cats:['Overlay'] },
-  { p:'css',      label:'CSS만 구매',    cats:['CSS'],
+  { p:'css',      label:'채팅CSS',    cats:['CSS'],
     chips:CSS_SUB_TABS.map(t=>({label:t.label, test:d=>t.key==='all'||getCssTypes(d).includes(t.key), key:t.key})) },
   { p:'schedule', label:'스케줄표',      cats:['Schedule'] },
   { p:'poster',   label:'포스터·썸네일', cats:['Poster','RTPoster'],
@@ -2321,8 +2359,8 @@ function renderBuyPf(p){
   const box=document.querySelector('.buy-pf[data-p="'+p+'"]');
   const chip=t.chips&&t.chips.find(c=>c.key===st.chip);
   const list=allData.filter(d=>t.cats.includes(d['카테고리'])&&(!chip||chip.test(d)));
-  const donate=p==='css'&&st.chip==='후원';
-  const src=d=>getSubImages(d,donate)[0];
+  const type=p==='css'?st.chip:'';
+  const src=d=>getSubImages(d,type)[0];
   box.innerHTML=`<div class="bp-head"><div class="bp-title">작업 예시</div>${t.chips?`<div class="bp-chips">${t.chips.map(c=>`<button type="button" class="bp-chip${c.key===st.chip?' on':''}" data-k="${c.key}">${c.label}</button>`).join('')}</div>`:''}</div>
     <div class="bp-main"></div><div class="bp-thumbs"></div>`;
   box.querySelectorAll('.bp-chip').forEach(c=>c.onclick=()=>{ buyState[p]={i:0,chip:c.dataset.k}; renderBuyPf(p); });
@@ -2343,13 +2381,15 @@ function renderBuyPf(p){
   }
   main.querySelector('.p').onclick=()=>show(st.i-1);
   main.querySelector('.n').onclick=()=>show(st.i+1);
-  img.onclick=()=>openLB(st.i,list,donate);
+  img.onclick=()=>openLB(st.i,list,type);
   [...ths.children].forEach((e,k)=>e.onclick=()=>show(k));
   if(list.length<2) main.querySelectorAll('.bp-arr').forEach(e=>e.remove());
   show(st.i);
 }
 function refreshBuyPf(state){
   buyLoad=state;
+  // 예시가 등록된 옵션에만 "예시 보기" 표시
+  document.querySelectorAll('.opt-ex').forEach(b=>{ b.style.display=allData.some(d=>d['카테고리']==='CSS'&&getCssTypes(d).includes(b.dataset.ex))?'':'none'; });
   renderBuyPf(document.querySelector('.buy-tab.on').dataset.p);
 }
 function updateOrderBar(){
@@ -2392,5 +2432,3 @@ window.addEventListener('load', sendHeight);
 </script>
 </body>
 </html>
-
-<!-- update -->
