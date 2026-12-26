@@ -772,7 +772,7 @@ button{font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
 .inq-step .inq-total{padding:14px 16px;}
 .inq-step .inq-total-price{font-size:25px;}
 .inq-copy-bubble:not(.ready){display:none;}
-.inq-copy-bubble.ready{position:static;transform:none;animation:none;display:block;width:max-content;margin:20px auto 0;}
+.inq-copy-bubble.ready{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;animation:none;display:block;width:max-content;margin:20px auto 0;}
 .inq-copy-btn{padding:17px;font-size:17.5px;border-radius:8px;margin-top:14px;}
 .inq-copy-btn.off,.inq-copy-btn.off:hover{background:#d5d5d9;color:#5c5c63;}
 @media(max-width:680px){
@@ -804,8 +804,16 @@ const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRkWy2k6Z
    - 시작일~종료일 사이 모든 날짜가 "구분"에 적힌 달력(CSS 또는 방송디자인)에서 마감 처리됩니다.
    - 하루만 마감이면 시작일=종료일로 동일하게 적으면 됩니다.
    - 마감 기간만 적으면 되고, 나머지 날짜는 기본적으로 전부 예약 가능으로 표시됩니다.
+   - 오늘 이후 일정이 하나도 없으면 아래 DEFAULT_SCHEDULE 기간이 자동으로 마감 처리됩니다.
    - 날짜는 YYYY-MM-DD 형식 */
 const CALENDAR_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRkWy2k6ZgOGUX9vplgkDrgGeCIm3WZVaeZLikYDjXFiI9RLqxifhsNdOkdH81pwNvheVmhdH0spjiB/pub?gid=1881963897&single=true&output=csv';
+
+/* 시트에 오늘 이후 일정이 하나도 없을 때 자동으로 잡히는 기본 일정 (오늘부터 해당 기간까지 마감)
+   끄려면 0으로 바꾸세요 */
+const DEFAULT_SCHEDULE = {
+  broadcast: { months:1, days:0 }, // 방송디자인: 한 달 뒤
+  css:       { months:0, days:7 }, // CSS: 일주일 뒤
+};
 
 const CREATOR = {
   name: '징어링',
@@ -883,6 +891,12 @@ const PROMO = {
   <!-- 2. 메인 배너 -->
   <div class="main-banner">
     <img src="image/mainbanner.png" alt="배너">
+  </div>
+
+  <!-- 3. NOTICE -->
+  <div class="notice-section">
+    <div class="section-title">NOTICE</div>
+    <div class="notice-box" id="notice-box"></div>
   </div>
 
   <!-- 1. 포트폴리오 썸네일 슬라이더 (OPTION 위) -->
@@ -967,12 +981,6 @@ const PROMO = {
         <span id="inq-copy-lbl">문의 양식 복사하기</span>
       </button>
     </div>
-  </div>
-
-  <!-- 3. NOTICE -->
-  <div class="notice-section">
-    <div class="section-title">NOTICE</div>
-    <div class="notice-box" id="notice-box"></div>
   </div>
 
   <!-- 5. PORTFOLIO -->
@@ -1290,6 +1298,20 @@ function getLastClosedDate(type){
   return keys[keys.length-1];
 }
 
+/* 오늘 이후 일정이 없는 달력에 기본 일정 채우기 */
+function applyDefaultSchedule(){
+  Object.entries(DEFAULT_SCHEDULE).forEach(([type,{months,days}])=>{
+    if((!months && !days) || getLastClosedDate(type)) return;
+    const now = new Date();
+    // 다음 달에 같은 날짜가 없으면 그 달 말일로 (1/31 → 2/28)
+    const lastDay = new Date(now.getFullYear(), now.getMonth()+months+1, 0).getDate();
+    const end = new Date(now.getFullYear(), now.getMonth()+months, Math.min(now.getDate(), lastDay)+days);
+    for(const cur=new Date(now.getFullYear(), now.getMonth(), now.getDate()); cur<=end; cur.setDate(cur.getDate()+1)){
+      calData[type][`${cur.getFullYear()}-${pad2(cur.getMonth()+1)}-${pad2(cur.getDate())}`] = 'off';
+    }
+  });
+}
+
 function renderCalendar(type){
   const cfg = CAL_TYPES.find(c=>c.key===type);
   const st = calState[type];
@@ -1403,6 +1425,7 @@ async function loadSchedule(){
   try{
     const txt = await fetchCSVText(CALENDAR_CSV_URL);
     calData = parseScheduleCSV(txt);
+    if(/시작일/.test(txt) && /구분/.test(txt)) applyDefaultSchedule(); // 일정 시트를 제대로 읽었을 때만
     CAL_TYPES.forEach(c=>{
       const last = getLastClosedDate(c.key);
       if(last){
@@ -1540,11 +1563,6 @@ function buildThumbSlider(data){
       if(!w) return;
       const show = hasSel('SCHEDULE_스케줄표') && !hasSel('pkg_B');
       w.style.display = show ? '' : 'none';
-      if(!show && selectedItems.has('sub_스케줄 편집 사이트')){
-        selectedItems.delete('sub_스케줄 편집 사이트');
-        document.querySelectorAll('[data-sel-key="sub_스케줄 편집 사이트"]').forEach(e=>e.classList.remove('selected','on'));
-        if(typeof updateSelectedField==='function') updateSelectedField();
-      }
     })();
     setSectionVisible(s34, hasSel('pkg_A','pkg_B','CSS_CSS디자인&적용','sub_닉네임추가'));
     setSectionVisible(sRT, hasSel('POSTER_RT포스터'));
